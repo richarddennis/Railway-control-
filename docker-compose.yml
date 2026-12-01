@@ -1,0 +1,44 @@
+services:
+  railway:
+    build: .
+    container_name: railway-control-centre
+    restart: unless-stopped          # automatic restart after power loss / crash
+    ports:
+      - "8000:8000"
+    environment:
+      # REQUIRED in production: set a long random secret
+      RCC_SECRET_KEY: ${RCC_SECRET_KEY:-change-me-in-production-please}
+      RCC_ADMIN_PASSWORD: ${RCC_ADMIN_PASSWORD:-admin123}
+      RCC_ENV: production
+      RCC_DISCONNECT_POLICY: ${RCC_DISCONNECT_POLICY:-keep}
+      # MQTT / Home Assistant (optional — enable and point at your broker)
+      RCC_MQTT_ENABLED: ${RCC_MQTT_ENABLED:-false}
+      RCC_MQTT_HOST: ${RCC_MQTT_HOST:-mqtt}
+      RCC_MQTT_PORT: ${RCC_MQTT_PORT:-1883}
+      RCC_MQTT_USERNAME: ${RCC_MQTT_USERNAME:-}
+      RCC_MQTT_PASSWORD: ${RCC_MQTT_PASSWORD:-}
+    volumes:
+      - railway-data:/data           # database, layouts, snapshots, event log
+    networks:
+      - rcc
+
+  # Optional local MQTT broker for Home Assistant integration.
+  mqtt:
+    image: eclipse-mosquitto:2
+    container_name: rcc-mosquitto
+    restart: unless-stopped
+    profiles: ["mqtt"]
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./deploy/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mqtt-data:/mosquitto/data
+    networks:
+      - rcc
+
+volumes:
+  railway-data:
+  mqtt-data:
+
+networks:
+  rcc:
